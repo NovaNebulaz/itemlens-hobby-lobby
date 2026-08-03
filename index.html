@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+  <meta name="theme-color" content="#0d2947">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>ItemLens SCU Scanner</title>
+
+  <style>
+    :root {
+      --navy: #0d2947;
+      --navy-2: #174a78;
+      --red: #ca2d3c;
+      --surface: #fff;
+      --bg: #f2f4f7;
+      --ink: #15202b;
+      --muted: #687582;
+      --line: #dfe5ea;
+      --success: #187849;
+      --warning: #9c6912;
+      --shadow: 0 18px 50px rgba(13, 41, 71, .13);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 8% 0%, rgba(202,45,60,.07), transparent 24rem),
+        radial-gradient(circle at 100% 0%, rgba(23,74,120,.09), transparent 28rem),
+        var(--bg);
+    }
+
+    button, input {
+      font: inherit;
+    }
+
+    button {
+      touch-action: manipulation;
+    }
+
+    .app {
+      width: min(1120px, 100%);
+      margin: 0 auto;
+      padding:
+        max(16px, env(safe-area-inset-top))
+        max(13px, env(safe-area-inset-right))
+        max(32px, env(safe-area-inset-bottom))
+        max(13px, env(safe-area-inset-left));
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .logo {
+      width: 50px;
+      height: 50px;
+      flex: 0 0 auto;
+      display: grid;
+      place-items: center;
+      border-radius: 16px;
+      color: white;
+      background: linear-gradient(145deg, var(--navy-2), var(--navy));
+      box-shadow: 0 10px 24px rgba(13,41,71,.2);
+    }
+
+    .logo svg {
+      width: 27px;
+      height: 27px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      color: var(--navy);
+      font-size: clamp(1.2rem, 4vw, 1.65rem);
+      line-height: 1.05;
+      letter-spacing: -.035em;
+    }
+
+    .brand p {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: .84rem;
+    }
+
+    .mode-pill {
+      padding: 9px 12px;
+      color: var(--navy);
+      background: rgba(255,255,255,.78);
+      border: 1px solid rgba(13,41,71,.11);
+      border-radius: 999px;
+      font-size: .76rem;
+      font-weight: 850;
+      white-space: nowrap;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(320px, .92fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .panel {
+      overflow: hidden;
+      background: rgba(255,255,255,.95);
+      border: 1px solid rgba(13,41,71,.08);
+      border-radius: 25px;
+      box-shadow: var(--shadow);
+    }
+
+    .scanner {
+      padding: 16px;
+    }
+
+    .title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .title-row h2 {
+      margin: 0;
+      color: var(--navy);
+      font-size: 1.03rem;
+    }
+
+    .title-row p {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: .8rem;
+      line-height: 1.4;
+    }
+
+    .camera-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 10px;
+      color: var(--muted);
+      background: #edf2f6;
+      border-radius: 999px;
+      font-size: .7rem;
+      font-weight: 850;
+      white-space: nowrap;
+    }
+
+    .camera-status.active {
+      color: var(--success);
+      background: #e7f4ec;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      margin-bottom: 13px;
+      padding: 5px;
+      background: #edf1f4;
+      border-radius: 14px;
+    }
+
+    .tab {
+      min-height: 42px;
+      border: 0;
+      border-radius: 10px;
+      color: var(--muted);
+      background: transparent;
+      font-size: .84rem;
+      font-weight: 850;
+      cursor: pointer;
+    }
+
+    .tab.active {
+      color: var(--navy);
+      background: white;
+      box-shadow: 0 5px 14px rgba(13,41,71,.09);
+    }
+
+    .camera-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      overflow: hidden;
+      border-radius: 20px;
+      background: #071523;
+      isolation: isolate;
+    }
+
+    #cameraCanvas {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      background: #071523;
+      pointer-events: none;
+    }
+
+    #cameraVideo {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      background: #071523;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background:
+        linear-gradient(to bottom, rgba(3,12,20,.2), transparent 28%, transparent 72%, rgba(3,12,20,.3));
+    }
+
+    .target {
+      position: absolute;
+      z-index: 3;
+      left: 50%;
+      top: 50%;
+      width: min(84%, 520px);
+      height: 30%;
+      transform: translate(-50%, -50%);
+      border: 2px solid rgba(255,255,255,.92);
+      border-radius: 15px;
+      box-shadow: 0 0 0 999px rgba(2,10,18,.36);
+      pointer-events: none;
+      transition: border-color .2s ease, box-shadow .2s ease;
+    }
+
+    .target.found {
+      border-color: #50e091;
+      box-shadow:
+        0 0 0 999px rgba(2,10,18,.36),
+        0 0 24px rgba(80,224,145,.45);
+    }
+
+    .target-label {
+      position: absolute;
+      left: 50%;
+      bottom: -37px;
+      transform: translateX(-50%);
+      width: max-content;
+      max-width: 92vw;
+      padding: 8px 11px;
+      color: white;
+      background: rgba(3,12,20,.58);
+      border: 1px solid rgba(255,255,255,.17);
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
+      font-size: .72rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .scan-line {
+      position: absolute;
+      left: 8%;
+      right: 8%;
+      top: 50%;
+      height: 2px;
+      opacity: 0;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent, #ff5a68 15%, #ff5a68 85%, transparent);
+      box-shadow: 0 0 12px rgba(255,90,104,.8);
+    }
+
+    .scanning .scan-line {
+      opacity: 1;
+      animation: scan 1.6s ease-in-out infinite;
+    }
+
+    @keyframes scan {
+      0%, 100% { transform: translateY(-43px); }
+      50% { transform: translateY(43px); }
+    }
+
+    .placeholder {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      display: grid;
+      place-items: center;
+      padding: 26px;
+      color: white;
+      text-align: center;
+      background:
+        radial-gradient(circle at 50% 35%, rgba(255,255,255,.08), transparent 10rem),
+        linear-gradient(145deg, #0a223b, #154973);
+    }
+
+    .placeholder.hidden {
+      display: none;
+    }
+
+    .placeholder-icon {
+      width: 66px;
+      height: 66px;
+      display: grid;
+      place-items: center;
+      margin: 0 auto 14px;
+      border-radius: 22px;
+      color: white;
+      background: rgba(255,255,255,.1);
+      border: 1px solid rgba(255,255,255,.23);
+    }
+
+    .placeholder-icon svg {
+      width: 31px;
+      height: 31px;
+    }
+
+    .placeholder strong {
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .placeholder span {
+      display: block;
+      max-width: 320px;
+      color: rgba(255,255,255,.76);
+      font-size: .8rem;
+      line-height: 1.45;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 13px;
+    }
+
+    .button {
+      min-height: 49px;
+      padding: 11px 15px;
+      border: 0;
+      border-radius: 14px;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform .14s ease, opacity .14s ease;
+    }
+
+    .button:active {
+      transform: scale(.982);
+    }
+
+    .button:disabled {
+      opacity: .45;
+      cursor: not-allowed;
+    }
+
+    .primary {
+      color: white;
+      background: linear-gradient(145deg, var(--red), #a9202d);
+      box-shadow: 0 10px 22px rgba(202,45,60,.2);
+    }
+
+    .secondary {
+      color: white;
+      background: linear-gradient(145deg, var(--navy-2), var(--navy));
+      box-shadow: 0 10px 22px rgba(13,41,71,.17);
+    }
+
+    .soft {
+      color: var(--navy);
+      background: #eaf0f5;
+    }
+
+    .manual {
+      display: none;
+      padding-top: 4px;
+    }
+
+    .label {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--navy);
+      font-size: .79rem;
+      font-weight: 850;
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 9px;
+    }
+
+    input {
+      width: 100%;
+      min-width: 0;
+      padding: 13px 14px;
+      color: var(--ink);
+      background: white;
+      border: 1.5px solid var(--line);
+      border-radius: 14px;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--navy-2);
+      box-shadow: 0 0 0 4px rgba(23,74,120,.1);
+    }
+
+    .status-line {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      min-height: 26px;
+      margin-top: 13px;
+      padding: 0 2px;
+      color: var(--muted);
+      font-size: .8rem;
+      line-height: 1.4;
+    }
+
+    .status-line .dot {
+      flex: 0 0 auto;
+      margin-top: 5px;
+    }
+
+    .result {
+      min-height: 510px;
+    }
+
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 19px 21px;
+      color: white;
+      background:
+        radial-gradient(circle at 100% 0%, rgba(255,255,255,.13), transparent 15rem),
+        linear-gradient(145deg, var(--navy-2), var(--navy));
+    }
+
+    .result-header h2 {
+      margin: 0;
+      font-size: 1.02rem;
+    }
+
+    .badge {
+      padding: 7px 10px;
+      border: 1px solid rgba(255,255,255,.22);
+      border-radius: 999px;
+      background: rgba(255,255,255,.12);
+      font-size: .7rem;
+      font-weight: 850;
+    }
+
+    .empty {
+      min-height: 415px;
+      display: grid;
+      place-items: center;
+      padding: 30px;
+      text-align: center;
+    }
+
+    .empty-icon {
+      width: 77px;
+      height: 77px;
+      display: grid;
+      place-items: center;
+      margin: 0 auto 16px;
+      color: var(--navy-2);
+      background: #eaf0f5;
+      border-radius: 24px;
+      font-size: 2rem;
+    }
+
+    .empty strong {
+      display: block;
+      color: var(--navy);
+      font-size: 1.03rem;
+    }
+
+    .empty p {
+      max-width: 330px;
+      margin: 8px auto 0;
+      color: var(--muted);
+      font-size: .82rem;
+      line-height: 1.5;
+    }
+
+    .product {
+      display: none;
+      padding: 21px;
+    }
+
+    .visual {
+      height: 190px;
+      display: grid;
+      place-items: center;
+      background-size: contain !important;
+      background-position: center !important;
+      background-repeat: no-repeat !important;
+      margin-bottom: 18px;
+      border: 1px solid #e7ebef;
+      border-radius: 20px;
+      background:
+        radial-gradient(circle at 35% 30%, white, transparent 9rem),
+        linear-gradient(145deg, #eef2f5, #fafbfc);
+      font-size: 4.3rem;
+    }
+
+    .code {
+      margin-bottom: 6px;
+      color: var(--muted);
+      font-size: .7rem;
+      font-weight: 900;
+      letter-spacing: .11em;
+      text-transform: uppercase;
+    }
+
+    .name {
+      margin: 0;
+      color: var(--navy);
+      font-size: 1.4rem;
+      line-height: 1.2;
+      letter-spacing: -.025em;
+    }
+
+    .price {
+      margin: 13px 0 17px;
+      color: var(--red);
+      font-size: 2.08rem;
+      font-weight: 950;
+      letter-spacing: -.045em;
+    }
+
+    .details {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .detail {
+      min-width: 0;
+      padding: 13px;
+      background: #f1f4f6;
+      border-radius: 15px;
+    }
+
+    .detail small {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--muted);
+      font-size: .7rem;
+    }
+
+    .detail strong {
+      display: block;
+      color: var(--navy);
+      font-size: .85rem;
+      line-height: 1.3;
+    }
+
+    .stock {
+      margin-top: 10px;
+      padding: 13px;
+      color: var(--success);
+      background: #e7f4ec;
+      border-radius: 15px;
+      font-size: .84rem;
+      font-weight: 850;
+    }
+
+    .description {
+      margin-top: 10px;
+      padding: 14px;
+      color: var(--ink);
+      background: #f5f7f9;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      font-size: .82rem;
+      line-height: 1.5;
+    }
+
+    .details-list {
+      margin: 10px 0 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 7px;
+    }
+
+    .details-list li {
+      padding: 10px 12px;
+      color: var(--navy);
+      background: #f1f4f6;
+      border-radius: 12px;
+      font-size: .8rem;
+      line-height: 1.35;
+    }
+
+    .catalog {
+      margin-top: 22px;
+      padding: 18px;
+    }
+
+    .catalog h2 {
+      margin: 0;
+      color: var(--navy);
+      font-size: .98rem;
+    }
+
+    .catalog p {
+      margin: 6px 0 14px;
+      color: var(--muted);
+      font-size: .8rem;
+      line-height: 1.45;
+    }
+
+    .samples {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .sample {
+      padding: 8px 11px;
+      color: var(--navy);
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      font-size: .75rem;
+      font-weight: 850;
+      cursor: pointer;
+    }
+
+    .import {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 14px;
+    }
+
+    #catalogFile {
+      display: none;
+    }
+
+    .note {
+      margin-top: 13px;
+      padding: 12px 13px;
+      color: #655056;
+      background: rgba(202,45,60,.06);
+      border-left: 4px solid var(--red);
+      border-radius: 10px;
+      font-size: .77rem;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 780px) {
+      .mode-pill {
+        display: none;
+      }
+
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .scanner {
+        padding: 13px;
+      }
+
+      .camera-frame {
+        aspect-ratio: 3 / 4;
+        min-height: 390px;
+        max-height: 62dvh;
+      }
+
+      .controls {
+        grid-template-columns: 1fr;
+      }
+
+      .result {
+        min-height: 0;
+      }
+
+      .empty {
+        min-height: 290px;
+      }
+    }
+
+    @media (max-width: 390px) {
+      .logo {
+        width: 44px;
+        height: 44px;
+      }
+
+      .details {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="app">
+    <header class="header">
+      <div class="brand">
+        <div class="logo">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5v-9Z" stroke="currentColor" stroke-width="1.8"/>
+            <path d="m8 5 1.1-1.5h5.8L16 5M8 12a4 4 0 1 0 8 0 4 4 0 0 0-8 0Z" stroke="currentColor" stroke-width="1.8"/>
+          </svg>
+        </div>
+        <div>
+          <h1>ItemLens</h1>
+          <p>Printed SCU scanner and product finder</p>
+        </div>
+      </div>
+      <div class="mode-pill">7-digit SCU mode</div>
+    </header>
+
+    <section class="grid">
+      <div>
+        <section class="panel scanner">
+          <div class="title-row">
+            <div>
+              <h2>Scan printed SCU</h2>
+              <p>No barcode required. Center the seven-digit number inside the box.</p>
+            </div>
+
+            <div class="camera-status" id="cameraStatus">
+              <span class="dot"></span>
+              <span id="cameraStatusText">Camera off</span>
+            </div>
+          </div>
+
+          <div class="tabs">
+            <button class="tab active" id="cameraTab" type="button">Camera scanner</button>
+            <button class="tab" id="manualTab" type="button">Manual entry</button>
+          </div>
+
+          <div id="cameraArea">
+            <div class="camera-frame" id="cameraFrame">
+              <canvas id="cameraCanvas"></canvas>
+
+              <video
+                id="cameraVideo"
+                autoplay
+                muted
+                playsinline
+                webkit-playsinline
+                disablepictureinpicture
+                x-webkit-airplay="deny"
+                controlslist="nofullscreen noremoteplayback nodownload"
+              ></video>
+
+              <div class="overlay"></div>
+
+              <div class="target" id="scanTarget">
+                <span class="scan-line"></span>
+                <span class="target-label">Place the printed 7-digit SCU here</span>
+              </div>
+
+              <div class="placeholder" id="placeholder">
+                <div>
+                  <div class="placeholder-icon">
+                    <svg viewBox="0 0 24 24" fill="none">
+                      <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5v-9Z" stroke="currentColor" stroke-width="1.8"/>
+                      <path d="m8 5 1.1-1.5h5.8L16 5M8 12a4 4 0 1 0 8 0 4 4 0 0 0-8 0Z" stroke="currentColor" stroke-width="1.8"/>
+                    </svg>
+                  </div>
+                  <strong>Inline iPhone camera preview</strong>
+                  <span>The preview is configured for inline Safari playback and automatically resumes after any iPhone camera transition.</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="controls">
+              <button class="button secondary" id="cameraButton" type="button">Start Camera</button>
+              <button class="button primary" id="readButton" type="button" disabled>Read SCU</button>
+            </div>
+          </div>
+
+          <div class="manual" id="manualArea">
+            <label class="label" for="scuInput">Seven-digit SCU</label>
+            <div class="input-row">
+              <input
+                id="scuInput"
+                inputmode="numeric"
+                maxlength="7"
+                autocomplete="off"
+                placeholder="Example: 1806611"
+              >
+              <button class="button primary" id="findButton" type="button">Find</button>
+            </div>
+          </div>
+
+          <div class="status-line" id="statusLine">
+            <span class="dot"></span>
+            <span id="statusText">Ready.</span>
+          </div>
+        </section>
+
+        <section class="panel catalog">
+          <h2>Local catalog</h2>
+          <p>Tap the test SCU or scan a label. Live results are retrieved through the included server function.</p>
+          <div class="samples" id="samples"></div>
+
+          <label class="button soft import" for="catalogFile">Import Catalog JSON</label>
+          <input id="catalogFile" type="file" accept=".json,application/json">
+
+          <div class="note">
+            OCR recognizes the printed SCU. The live lookup searches Hobby Lobby for the exact SCU and displays the matching product information without navigating away.
+          </div>
+        </section>
+      </div>
+
+      <aside class="panel result">
+        <div class="result-header">
+          <h2>Product information</h2>
+          <span class="badge" id="resultBadge">Waiting</span>
+        </div>
+
+        <div class="empty" id="emptyResult">
+          <div>
+            <div class="empty-icon">🔎</div>
+            <strong>Scan or enter an SCU</strong>
+            <p>The item name, price, department, stock, aisle, and bay will appear here.</p>
+          </div>
+        </div>
+
+        <article class="product" id="product">
+          <div class="visual" id="productVisual">🎨</div>
+          <div class="code" id="productCode"></div>
+          <h3 class="name" id="productName"></h3>
+          <div class="price" id="productPrice"></div>
+
+          <div class="details">
+            <div class="detail">
+              <small>Department</small>
+              <strong id="productDepartment"></strong>
+            </div>
+
+            <div class="detail">
+              <small>Store location</small>
+              <strong id="productLocation"></strong>
+            </div>
+          </div>
+
+          <div class="stock" id="productStock"></div>
+          <div class="description" id="productDescription"></div>
+          <ul class="details-list" id="productDetails"></ul>
+        </article>
+      </aside>
+    </section>
+  </main>
+
+  <canvas id="ocrCanvas" hidden></canvas>
+
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+  <script>
+    const defaultCatalog = {
+      "1806611": {
+        name: "Assorted Taklon Paint Brushes - 10 Piece Set",
+        price: 2.79,
+        originalPrice: 2.79,
+        department: "Craft Paint & Stencils / Paint Brushes",
+        location: "Online product listing",
+        stock: null,
+        image: "",
+        description: "Assorted Taklon Paint Brushes can be used with most paints. This set contains all-purpose brushes for a variety of craft projects.",
+        details: [
+          "Size: Assorted",
+          "Shape: Assorted",
+          "Bristle Type: Taklon",
+          "Material: Wood & Metal",
+          "Color: Turquoise & Gold",
+          "Quantity: 10"
+        ],
+        sourceUrl: "https://www.hobbylobby.com/crafts-hobbies/craft-paint-stencils/paint-brushes/assorted-taklon-paint-brushes---10-piece-set/p/81092441"
+      }
+    };
+
+    let catalog = { ...defaultCatalog };
+    let stream = null;
+    let renderFrameId = null;
+    let cameraActive = false;
+    let reading = false;
+
+    const video = document.getElementById("cameraVideo");
+    const canvas = document.getElementById("cameraCanvas");
+    const ctx = canvas.getContext("2d", { alpha: false });
+    const ocrCanvas = document.getElementById("ocrCanvas");
+    const ocrCtx = ocrCanvas.getContext("2d", { willReadFrequently: true });
+
+    const placeholder = document.getElementById("placeholder");
+    const cameraFrame = document.getElementById("cameraFrame");
+    const scanTarget = document.getElementById("scanTarget");
+    const cameraButton = document.getElementById("cameraButton");
+    const readButton = document.getElementById("readButton");
+    const cameraStatus = document.getElementById("cameraStatus");
+    const cameraStatusText = document.getElementById("cameraStatusText");
+    const statusLine = document.getElementById("statusLine");
+    const statusText = document.getElementById("statusText");
+    const input = document.getElementById("scuInput");
+
+    const emptyResult = document.getElementById("emptyResult");
+    const product = document.getElementById("product");
+    const resultBadge = document.getElementById("resultBadge");
+
+    function setStatus(message, type = "normal") {
+      statusText.textContent = message;
+      statusLine.style.color =
+        type === "success" ? "var(--success)" :
+        type === "warning" ? "var(--warning)" :
+        type === "error" ? "var(--red)" :
+        "var(--muted)";
+    }
+
+    function onlyDigits(value) {
+      return String(value ?? "").replace(/\D/g, "");
+    }
+
+    function extractScu(value) {
+      const text = String(value ?? "");
+      const matches = text.match(/(?<!\d)\d{7}(?!\d)/g);
+      return matches?.[0] || null;
+    }
+
+    function showEmpty(title, description) {
+      product.style.display = "none";
+      emptyResult.style.display = "grid";
+      emptyResult.querySelector("strong").textContent = title;
+      emptyResult.querySelector("p").textContent = description;
+    }
+
+    function renderProduct(scu, item, isLive = false) {
+      const visual = document.getElementById("productVisual");
+      visual.textContent = item.image ? "" : (item.emoji || "📦");
+      visual.style.backgroundImage = item.image ? `url("${item.image}")` : "";
+
+      document.getElementById("productCode").textContent =
+        `${isLive ? "LIVE HOBBY LOBBY" : "CACHED"} · SCU ${scu}`;
+
+      document.getElementById("productName").textContent =
+        item.name || "Unnamed product";
+
+      const currentPrice = Number(item.price);
+      const originalPrice = Number(item.originalPrice);
+
+      if (Number.isFinite(currentPrice)) {
+        document.getElementById("productPrice").textContent =
+          `$${currentPrice.toFixed(2)}`;
+      } else if (Number.isFinite(originalPrice)) {
+        document.getElementById("productPrice").textContent =
+          `$${originalPrice.toFixed(2)}`;
+      } else {
+        document.getElementById("productPrice").textContent =
+          "Price unavailable";
+      }
+
+      document.getElementById("productDepartment").textContent =
+        item.department || item.category || "Not listed";
+
+      document.getElementById("productLocation").textContent =
+        item.location || "Hobby Lobby online listing";
+
+      document.getElementById("productStock").textContent =
+        item.availability ||
+        (Number.isFinite(Number(item.stock))
+          ? `${Number(item.stock)} currently listed in stock`
+          : "Online availability may vary by store");
+
+      document.getElementById("productDescription").textContent =
+        item.description || "No description was listed.";
+
+      const details = document.getElementById("productDetails");
+      details.innerHTML = "";
+      (Array.isArray(item.details) ? item.details : []).slice(0, 12).forEach(detail => {
+        const li = document.createElement("li");
+        li.textContent = detail;
+        details.appendChild(li);
+      });
+
+      emptyResult.style.display = "none";
+      product.style.display = "block";
+      resultBadge.textContent = isLive ? "Live result" : "Cached result";
+      scanTarget.classList.add("found");
+      setTimeout(() => scanTarget.classList.remove("found"), 1200);
+      setStatus(
+        isLive
+          ? `Found SCU ${scu} on Hobby Lobby.`
+          : `Showing cached information for SCU ${scu}.`,
+        "success"
+      );
+
+      if (navigator.vibrate) navigator.vibrate(80);
+    }
+
+    async function lookup(rawScu) {
+      const scu = onlyDigits(rawScu).slice(0, 7);
+      input.value = scu;
+
+      if (scu.length !== 7) {
+        showEmpty("Invalid SCU", "A valid Hobby Lobby SCU should contain seven digits.");
+        resultBadge.textContent = "Invalid";
+        setStatus("The detected number was not seven digits.", "warning");
+        return;
+      }
+
+      resultBadge.textContent = "Searching";
+      showEmpty(
+        "Searching Hobby Lobby",
+        `Looking for the exact product with SCU ${scu}…`
+      );
+      setStatus(`Searching Hobby Lobby for exact SCU ${scu}…`);
+
+      try {
+        const response = await fetch(`/api/product?scu=${encodeURIComponent(scu)}`, {
+          headers: { "Accept": "application/json" },
+          cache: "no-store"
+        });
+
+        const data = await response.json();
+
+        if (response.ok && data?.found && data?.product) {
+          renderProduct(scu, data.product, true);
+          return;
+        }
+
+        if (response.status !== 404) {
+          throw new Error(data?.error || "Live lookup failed");
+        }
+      } catch (error) {
+        console.warn("Live Hobby Lobby lookup failed:", error);
+      }
+
+      const cached = catalog[scu];
+
+      if (cached) {
+        renderProduct(scu, cached, false);
+        setStatus(
+          `The live search was unavailable, so cached Hobby Lobby information is shown for SCU ${scu}.`,
+          "warning"
+        );
+        return;
+      }
+
+      showEmpty(
+        "No exact Hobby Lobby match",
+        `No product page containing SCU ${scu} was found.`
+      );
+      resultBadge.textContent = "No match";
+      setStatus(`Hobby Lobby did not return an exact match for SCU ${scu}.`, "warning");
+    }
+
+    function resizeCanvasToDisplay() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const width = Math.max(1, Math.floor(rect.width * dpr));
+      const height = Math.max(1, Math.floor(rect.height * dpr));
+
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+    }
+
+    function drawCameraFrame() {
+      if (!cameraActive || !stream) return;
+
+      resizeCanvasToDisplay();
+
+      if (video.readyState >= 2 && video.videoWidth && video.videoHeight) {
+        const cw = canvas.width;
+        const ch = canvas.height;
+        const vw = video.videoWidth;
+        const vh = video.videoHeight;
+
+        const canvasRatio = cw / ch;
+        const videoRatio = vw / vh;
+
+        let sx = 0;
+        let sy = 0;
+        let sw = vw;
+        let sh = vh;
+
+        if (videoRatio > canvasRatio) {
+          sw = vh * canvasRatio;
+          sx = (vw - sw) / 2;
+        } else {
+          sh = vw / canvasRatio;
+          sy = (vh - sh) / 2;
+        }
+
+        ctx.drawImage(video, sx, sy, sw, sh, 0, 0, cw, ch);
+      }
+
+      renderFrameId = requestAnimationFrame(drawCameraFrame);
+    }
+
+    async function stopCamera() {
+      cameraActive = false;
+      cameraFrame.classList.remove("scanning");
+
+      if (renderFrameId) {
+        cancelAnimationFrame(renderFrameId);
+        renderFrameId = null;
+      }
+
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        stream = null;
+      }
+
+      video.pause();
+      video.srcObject = null;
+
+      placeholder.classList.remove("hidden");
+      readButton.disabled = true;
+      cameraButton.textContent = "Start Camera";
+      cameraStatus.classList.remove("active");
+      cameraStatusText.textContent = "Camera off";
+    }
+
+    async function startCamera() {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setStatus("This browser does not support embedded camera access.", "error");
+        return;
+      }
+
+      await stopCamera();
+      setStatus("Requesting rear camera access…");
+
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: {
+            facingMode: { exact: "environment" },
+            width: { ideal: 1920 },
+            height: { ideal: 1080 }
+          }
+        }).catch(() =>
+          navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: {
+              facingMode: "environment",
+              width: { ideal: 1920 },
+              height: { ideal: 1080 }
+            }
+          })
+        );
+
+        video.setAttribute("playsinline", "");
+        video.setAttribute("webkit-playsinline", "");
+        video.muted = true;
+        video.controls = false;
+        video.srcObject = stream;
+
+        await video.play();
+
+        if (typeof video.webkitSetPresentationMode === "function") {
+          try {
+            video.webkitSetPresentationMode("inline");
+          } catch (_) {}
+        }
+
+        cameraActive = true;
+        placeholder.classList.add("hidden");
+        readButton.disabled = false;
+        cameraButton.textContent = "Stop Camera";
+        cameraStatus.classList.add("active");
+        cameraStatusText.textContent = "Camera live";
+        cameraFrame.classList.add("scanning");
+        setStatus("Camera ready. Center the printed seven-digit SCU and tap Read SCU.", "success");
+
+        drawCameraFrame();
+      } catch (error) {
+        console.error(error);
+
+        if (location.protocol !== "https:" && location.hostname !== "localhost") {
+          setStatus("The embedded camera requires HTTPS or localhost. Direct file previews may force a separate camera screen.", "error");
+        } else {
+          setStatus("Camera access was blocked or no rear camera was available.", "error");
+        }
+      }
+    }
+
+    async function readScu() {
+      if (!cameraActive || video.readyState < 2 || reading) {
+        setStatus("Start the camera before reading an SCU.", "warning");
+        return;
+      }
+
+      if (!window.Tesseract) {
+        setStatus("The OCR library did not load. Check the internet connection or enter the SCU manually.", "error");
+        return;
+      }
+
+      reading = true;
+      readButton.disabled = true;
+      setStatus("Reading the printed number…");
+
+      try {
+        const vw = video.videoWidth;
+        const vh = video.videoHeight;
+
+        const cropWidth = Math.floor(vw * 0.84);
+        const cropHeight = Math.floor(vh * 0.30);
+        const cropX = Math.floor((vw - cropWidth) / 2);
+        const cropY = Math.floor((vh - cropHeight) / 2);
+
+        const scale = 1.7;
+        ocrCanvas.width = Math.floor(cropWidth * scale);
+        ocrCanvas.height = Math.floor(cropHeight * scale);
+
+        ocrCtx.drawImage(
+          video,
+          cropX, cropY, cropWidth, cropHeight,
+          0, 0, ocrCanvas.width, ocrCanvas.height
+        );
+
+        const image = ocrCtx.getImageData(0, 0, ocrCanvas.width, ocrCanvas.height);
+        const data = image.data;
+
+        for (let i = 0; i < data.length; i += 4) {
+          const gray = Math.round(data[i] * .299 + data[i + 1] * .587 + data[i + 2] * .114);
+          const adjusted = gray > 145 ? 255 : 0;
+          data[i] = adjusted;
+          data[i + 1] = adjusted;
+          data[i + 2] = adjusted;
+        }
+
+        ocrCtx.putImageData(image, 0, 0);
+
+        const result = await Tesseract.recognize(ocrCanvas, "eng", {
+          tessedit_char_whitelist: "0123456789",
+          preserve_interword_spaces: "0",
+          logger: progress => {
+            if (progress.status === "recognizing text") {
+              setStatus(`Reading SCU… ${Math.round((progress.progress || 0) * 100)}%`);
+            }
+          }
+        });
+
+        const rawText = result.data.text || "";
+        const compact = onlyDigits(rawText);
+        const scu = extractScu(rawText) || (compact.length >= 7 ? compact.slice(0, 7) : null);
+
+        if (scu) {
+          lookup(scu);
+        } else {
+          showEmpty(
+            "SCU could not be read",
+            "Move closer, hold the phone steady, reduce glare, and keep only the seven-digit number inside the box."
+          );
+          resultBadge.textContent = "Try again";
+          setStatus("No seven-digit SCU was detected.", "warning");
+        }
+      } catch (error) {
+        console.error(error);
+        setStatus("OCR failed. Try again or enter the SCU manually.", "error");
+      } finally {
+        reading = false;
+        readButton.disabled = !cameraActive;
+      }
+    }
+
+    function setMode(mode) {
+      const isCamera = mode === "camera";
+
+      document.getElementById("cameraArea").style.display = isCamera ? "block" : "none";
+      document.getElementById("manualArea").style.display = isCamera ? "none" : "block";
+      document.getElementById("cameraTab").classList.toggle("active", isCamera);
+      document.getElementById("manualTab").classList.toggle("active", !isCamera);
+
+      if (!isCamera) {
+        stopCamera();
+        setTimeout(() => input.focus(), 60);
+      }
+    }
+
+    cameraButton.addEventListener("click", () => {
+      if (cameraActive) stopCamera();
+      else startCamera();
+    });
+
+    readButton.addEventListener("click", readScu);
+    document.getElementById("cameraTab").addEventListener("click", () => setMode("camera"));
+    document.getElementById("manualTab").addEventListener("click", () => setMode("manual"));
+    document.getElementById("findButton").addEventListener("click", () => lookup(input.value));
+
+    input.addEventListener("input", () => {
+      input.value = onlyDigits(input.value).slice(0, 7);
+    });
+
+    input.addEventListener("keydown", event => {
+      if (event.key === "Enter") lookup(input.value);
+    });
+
+    function renderSamples() {
+      const samples = document.getElementById("samples");
+      samples.innerHTML = "";
+
+      Object.keys(catalog).slice(0, 8).forEach(scu => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "sample";
+        button.textContent = scu;
+        button.addEventListener("click", () => lookup(scu));
+        samples.appendChild(button);
+      });
+    }
+
+    document.getElementById("catalogFile").addEventListener("change", async event => {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      try {
+        const parsed = JSON.parse(await file.text());
+
+        if (!parsed || Array.isArray(parsed) || typeof parsed !== "object") {
+          throw new Error("Invalid catalog");
+        }
+
+        catalog = parsed;
+        renderSamples();
+        setStatus(`Imported ${Object.keys(catalog).length} products.`, "success");
+      } catch (error) {
+        setStatus("Catalog import failed. Use a JSON object keyed by seven-digit SCU.", "error");
+      }
+    });
+
+    async function forceInlinePlayback() {
+      if (!cameraActive || !stream) return;
+
+      try {
+        video.setAttribute("playsinline", "");
+        video.setAttribute("webkit-playsinline", "");
+        video.controls = false;
+        video.muted = true;
+
+        if (typeof video.webkitSetPresentationMode === "function") {
+          video.webkitSetPresentationMode("inline");
+        }
+
+        if (video.paused) {
+          await video.play();
+        }
+
+        if (!renderFrameId) {
+          drawCameraFrame();
+        }
+
+        placeholder.classList.add("hidden");
+        cameraStatus.classList.add("active");
+        cameraStatusText.textContent = "Camera live";
+        setStatus("Camera resumed and is running inline.", "success");
+      } catch (error) {
+        console.warn("Inline playback resume failed:", error);
+      }
+    }
+
+    video.addEventListener("webkitbeginfullscreen", () => {
+      setTimeout(() => {
+        try {
+          if (typeof video.webkitSetPresentationMode === "function") {
+            video.webkitSetPresentationMode("inline");
+          }
+          if (typeof video.webkitExitFullscreen === "function") {
+            video.webkitExitFullscreen();
+          }
+        } catch (_) {}
+      }, 0);
+    });
+
+    video.addEventListener("webkitpresentationmodechanged", () => {
+      if (
+        cameraActive &&
+        typeof video.webkitPresentationMode === "string" &&
+        video.webkitPresentationMode !== "inline"
+      ) {
+        try {
+          video.webkitSetPresentationMode("inline");
+        } catch (_) {}
+      }
+      setTimeout(forceInlinePlayback, 120);
+    });
+
+    video.addEventListener("pause", () => {
+      if (cameraActive && stream) {
+        setTimeout(forceInlinePlayback, 150);
+      }
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      // iOS can report a temporary hidden state while changing camera presentation.
+      // Do not stop the stream here. Resume it when the page becomes visible again.
+      if (!document.hidden) {
+        setTimeout(forceInlinePlayback, 180);
+      }
+    });
+
+    window.addEventListener("focus", () => {
+      setTimeout(forceInlinePlayback, 120);
+    });
+
+    window.addEventListener("pageshow", () => {
+      setTimeout(forceInlinePlayback, 120);
+    });
+
+    window.addEventListener("pagehide", event => {
+      // Preserve the stream during iOS presentation transitions.
+      // Stop only when the page is actually being discarded.
+      if (!event.persisted) stopCamera();
+    });
+
+    window.addEventListener("resize", resizeCanvasToDisplay);
+
+    renderSamples();
+  </script>
+</body>
+</html>
